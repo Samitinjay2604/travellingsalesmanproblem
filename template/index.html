@@ -1,0 +1,91 @@
+<!-- templates/index.html -->
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Drone Delivery Optimizer</title>
+    <style>
+        .delivery { margin: 10px; padding: 10px; border: 1px solid #ccc; }
+        #result { margin-top: 20px; padding: 15px; background: #f0f0f0; }
+    </style>
+</head>
+<body>
+    <h1>Drone Delivery Route Planner</h1>
+    <form id="deliveryForm">
+        <div>
+            <label>Max Autonomy (km): <input type="number" id="max_autonomy" required></label>
+            <label>Max Weight (kg): <input type="number" id="max_weight" required></label>
+        </div>
+        
+        <h3>Delivery Points:</h3>
+        <div id="deliveries">
+            <div class="delivery">
+                <input type="number" class="x" placeholder="X coordinate" required>
+                <input type="number" class="y" placeholder="Y coordinate" required>
+                <input type="number" class="weight" placeholder="Weight (kg)" required>
+                <button type="button" onclick="removeDelivery(this)">Remove</button>
+            </div>
+        </div>
+        
+        <button type="button" onclick="addDelivery()">Add Delivery</button>
+        <button type="submit">Calculate Optimal Route</button>
+    </form>
+    <div id="result"></div>
+
+    <script>
+        function addDelivery() {
+            const div = document.createElement('div');
+            div.className = 'delivery';
+            div.innerHTML = `
+                <input type="number" class="x" placeholder="X coordinate" required>
+                <input type="number" class="y" placeholder="Y coordinate" required>
+                <input type="number" class="weight" placeholder="Weight (kg)" required>
+                <button type="button" onclick="removeDelivery(this)">Remove</button>
+            `;
+            document.getElementById('deliveries').appendChild(div);
+        }
+
+        function removeDelivery(btn) {
+            btn.parentElement.remove();
+        }
+
+        document.getElementById('deliveryForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const deliveries = Array.from(document.getElementsByClassName('delivery')).map(d => ({
+                x: Number(d.querySelector('.x').value),
+                y: Number(d.querySelector('.y').value),
+                weight: Number(d.querySelector('.weight').value)
+            }));
+
+            const payload = {
+                deliveries: deliveries,
+                max_autonomy: Number(document.getElementById('max_autonomy').value),
+                max_weight: Number(document.getElementById('max_weight').value)
+            };
+
+            try {
+                const response = await fetch('/', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                const result = await response.json();
+                const resultDiv = document.getElementById('result');
+                
+                if (response.ok) {
+                    resultDiv.innerHTML = `
+                        <h4>Optimized Route:</h4>
+                        <p>Total Distance: ${result.total_distance} km</p>
+                        <p>Route Sequence: ${result.route.join(' → ')}</p>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `<p style="color: red;">Error: ${result.error}</p>`;
+                }
+            } catch (error) {
+                console.error('Error:', error);
+            }
+        });
+    </script>
+</body>
+</html>
